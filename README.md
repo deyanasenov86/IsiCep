@@ -28,7 +28,7 @@ Ya da Android Studio'da klasörü açıp **Build ▸ Build APK(s)** seç.
 
 ## GitHub Release (otomatik APK)
 
-`main` dalına her gönderimde GitHub Actions APK'yı derler. `app/build.gradle` içindeki `versionName` için henüz Release yoksa, `v<sürüm>` etiketiyle bir Release oluşturur ve APK'yı ekler. Açıklama `release-notes/v<sürüm>.md` dosyasından alınır.
+`main` dalına her gönderimde GitHub Actions APK'yı derler ve `app/build.gradle` içindeki `versionName` için `v<sürüm>` Release'ine ekler. Release yoksa oluşturulur. Açıklama `release-notes/v<sürüm>.md` dosyasından alınır.
 
 Yeni sürüm çıkarmak için: `versionCode` ve `versionName` değerlerini artır, `release-notes/v<yeni>.md` dosyasını yaz ve `main`'e gönder.
 

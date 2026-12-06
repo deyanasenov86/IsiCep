@@ -1,7 +1,8 @@
 name: APK derle ve yayınla
 
-# main'e her gönderimde APK derlenir. build.gradle'daki versionName için
-# henüz Release yoksa, v<sürüm> etiketiyle Release oluşturulur ve APK eklenir.
+# main'e her gönderimde APK derlenir ve build.gradle'daki versionName'e ait
+# v<sürüm> Release'ine eklenir (Release yoksa oluşturulur).
+# Android SDK GitHub'ın ubuntu-latest sunucusunda hazır kurulu gelir.
 # Açıklama: release-notes/v<sürüm>.md
 on:
   push:
@@ -27,21 +28,11 @@ jobs:
           VERSION=$(sed -n 's/^ *versionName *"\(.*\)".*/\1/p' app/build.gradle)
           [ -n "$VERSION" ] || { echo "::error::versionName bulunamadı"; exit 1; }
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
-          if gh release view "v$VERSION" >/dev/null 2>&1; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-            echo "v$VERSION zaten yayınlanmış; yalnızca derlenecek."
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
-        env:
-          GH_TOKEN: ${{ github.token }}
 
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: "17"
-
-      - uses: android-actions/setup-android@v3
 
       - name: İmza anahtarını hazırla (varsa)
         env:
@@ -71,8 +62,8 @@ jobs:
           name: IsiCep-${{ steps.ver.outputs.tag }}
           path: out/*.apk
 
-      - name: Release oluştur
-        if: steps.ver.outputs.exists == 'false'
+      # Release yoksa oluşturur; varsa açıklamasını günceller ve APK'yı yeniler.
+      - name: Release oluştur / güncelle
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.ver.outputs.tag }}
