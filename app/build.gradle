@@ -15,11 +15,24 @@ android {
         versionName "0.6"
     }
 
+    // Kalıcı anahtar: app/release.jks + ortam değişkenleri (GitHub sırları).
+    // Yoksa release APK debug anahtarıyla imzalanır.
+    def releaseKey = file("release.jks")
+    signingConfigs {
+        release {
+            if (releaseKey.exists()) {
+                storeFile releaseKey
+                storePassword System.getenv("KEYSTORE_PASSWORD")
+                keyAlias System.getenv("KEY_ALIAS")
+                keyPassword System.getenv("KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
             minifyEnabled false
-            // Kendi imza anahtarınla imzalamak için signingConfig ekle.
-            // Anahtar yoksa debug anahtarıyla derle: ./gradlew assembleDebug
+            signingConfig releaseKey.exists() ? signingConfigs.release : signingConfigs.debug
         }
     }
 

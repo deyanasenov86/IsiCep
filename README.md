@@ -26,6 +26,25 @@ Gerekenler: Android Studio (Ladybug veya yenisi) ya da JDK 17+ ve Android SDK 35
 
 Ya da Android Studio'da klasörü açıp **Build ▸ Build APK(s)** seç.
 
+## GitHub Release (otomatik APK)
+
+`v` ile başlayan bir etiket gönderildiğinde GitHub Actions APK'yı derler ve Release'e ekler:
+
+```sh
+git tag v0.6 && git push origin v0.6
+```
+
+Elle tetiklemek için: **Actions ▸ APK derle ve yayınla ▸ Run workflow**. Bu yol Release oluşturmaz, APK'yı Actions çıktısı olarak verir.
+
+**Kalıcı imza (önerilir):** Sonraki sürümlerin eskisinin üstüne kurulabilmesi için tüm sürümlerin aynı anahtarla imzalanması gerekir. Bir kez anahtar üret:
+
+```sh
+keytool -genkeypair -v -keystore release.jks -alias isicep -keyalg RSA -keysize 2048 -validity 10000
+base64 -w0 release.jks   # çıktıyı kopyala
+```
+
+Sonra depoda **Settings ▸ Secrets and variables ▸ Actions** altına şu sırları ekle: `KEYSTORE_BASE64` (yukarıdaki çıktı), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`isicep`), `KEY_PASSWORD`. Sırlar yoksa APK debug anahtarıyla imzalanır. Bu APK kurulur ama sonraki sürüm üstüne kurulamayabilir. `release.jks` dosyasını saklı tut ve depoya ekleme.
+
 ## Saate kurulum
 
 0.5 farklı bir anahtarla imzalandığı için **önce eski uygulamayı kaldır**. Aksi halde kurulum "imza uyuşmuyor" hatası verir. Saatte bir kez yeniden giriş yapman gerekir.
