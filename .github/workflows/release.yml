@@ -1,18 +1,40 @@
 name: APK derle ve yayınla
 
+# main'e her gönderimde APK derlenir. build.gradle'daki versionName için
+# henüz Release yoksa, v<sürüm> etiketiyle Release oluşturulur ve APK eklenir.
+# Açıklama: release-notes/v<sürüm>.md
 on:
   push:
-    tags: ["v*"]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - name: Sürümü oku
+        id: ver
+        run: |
+          VERSION=$(sed -n 's/^ *versionName *"\(.*\)".*/\1/p' app/build.gradle)
+          [ -n "$VERSION" ] || { echo "::error::versionName bulunamadı"; exit 1; }
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+          if gh release view "v$VERSION" >/dev/null 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "v$VERSION zaten yayınlanmış; yalnızca derlenecek."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
 
       - uses: actions/setup-java@v4
         with:
@@ -29,7 +51,7 @@ jobs:
             echo "$KEYSTORE_BASE64" | base64 -d > app/release.jks
             echo "Kalıcı anahtarla imzalanacak."
           else
-            echo "::warning::KEYSTORE_BASE64 sırrı yok; APK debug anahtarıyla imzalanacak (güncellemeler üstüne kurulamayabilir)."
+            echo "::warning::KEYSTORE_BASE64 sırrı yok; APK debug anahtarıyla imzalanacak."
           fi
 
       - name: Derle
@@ -41,23 +63,21 @@ jobs:
           chmod +x gradlew
           ./gradlew --no-daemon assembleRelease
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk "out/IsiCep-${GITHUB_REF_NAME}.apk"
+          cp app/build/outputs/apk/release/*.apk "out/IsiCep-${{ steps.ver.outputs.tag }}.apk"
 
       - name: Yapıtı sakla
         uses: actions/upload-artifact@v4
         with:
-          name: IsiCep-apk
+          name: IsiCep-${{ steps.ver.outputs.tag }}
           path: out/*.apk
 
       - name: Release oluştur
-        if: startsWith(github.ref, 'refs/tags/')
+        if: steps.ver.outputs.exists == 'false'
         uses: softprops/action-gh-release@v2
         with:
-          name: IsıCep ${{ github.ref_name }}
+          tag_name: ${{ steps.ver.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: IsıCep ${{ steps.ver.outputs.tag }}
+          body_path: release-notes/${{ steps.ver.outputs.tag }}.md
           files: out/*.apk
-          body: |
-            Saate kurmadan önce eski sürümü kaldır (0.5 farklı anahtarla imzalıydı).
-
-            - Şifreyi hatırla (Keystore ile şifreli, yalnızca şifre özetleri)
-            - Oturum düşünce otomatik yeniden giriş (40002 dahil)
-            - Cihaz listesi önbelleği, son pompa doğrudan açılır
+          make_latest: true
