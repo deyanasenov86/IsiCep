@@ -71,6 +71,6 @@ public final class CloudError extends IOException {
 
     /** Taze bir girişle aynı işlemi bir kez daha denemeye değer mi? */
     public boolean worthRelogin() {
-        return !credentialsRejected() && !lockedOut() && !path.equals("/mj/user/login");
+        return sessionExpired() && !path.equals("/mj/user/login");
     }
 }

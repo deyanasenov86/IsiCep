@@ -33,7 +33,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class MainActivity extends Activity {
-    static final String VERSION = "0.6";
+    static final String VERSION = "0.7";
 
     /** Aynı hata için arka arkaya giriş yapıp hesabı kilitletmemek için en kısa aralık. */
     static final long RELOGIN_COOLDOWN_MS = 60_000;
@@ -52,7 +52,7 @@ public final class MainActivity extends Activity {
     volatile Cloud cloud;
     volatile Credentials creds;
     volatile String savedEmail = "";
-    volatile long lastRelogin;
+    static long lastRelogin = -RELOGIN_COOLDOWN_MS;
     volatile JSONArray cache;
     volatile String sessionNotice = "";
 
@@ -149,6 +149,8 @@ public final class MainActivity extends Activity {
                 ui(() -> loginPage("Kayıtlı oturum geçersiz. Yeniden giriş yap."));
                 return;
             }
+            if (cloud == null) cloud = relogin(null);
+            store.bindDeviceCache(cloud.uid);
             cache = store.cachedDevices();
             String sel = store.selectedId();
             if (sel != null) {
@@ -186,8 +188,7 @@ public final class MainActivity extends Activity {
         try {
             return op.run(c);
         } catch (CloudError e) {
-            if (creds == null || !e.worthRelogin()
-                    || System.currentTimeMillis() - lastRelogin < RELOGIN_COOLDOWN_MS) {
+            if (creds == null || !e.worthRelogin()) {
                 throw e;
             }
             return op.run(relogin(e));
@@ -200,7 +201,14 @@ public final class MainActivity extends Activity {
             if (cause != null) throw cause;
             throw new NeedLogin();
         }
-        lastRelogin = System.currentTimeMillis();
+        synchronized (MainActivity.class) {
+            long now = android.os.SystemClock.elapsedRealtime();
+            if (now - lastRelogin < RELOGIN_COOLDOWN_MS) {
+                if (cause != null) throw cause;
+                throw new IllegalStateException("Yeniden giriş için bir dakika bekle.");
+            }
+            lastRelogin = now;
+        }
         Cloud c = new Cloud();
         c.login(cr);
         cloud = c;
@@ -244,7 +252,8 @@ public final class MainActivity extends Activity {
             cloud = c;
             savedEmail = mail;
             creds = remember ? cr : null;
-            lastRelogin = System.currentTimeMillis();
+            store.bindDeviceCache(c.uid);
+            cache = store.cachedDevices();
             persist();
             store.select(null, null);
             JSONArray list = c.devices();
@@ -382,12 +391,12 @@ public final class MainActivity extends Activity {
             pass.setTransformationMethod(checked ? null : PasswordTransformationMethod.getInstance());
             pass.setSelection(Math.max(0, Math.min(pos, pass.length())));
         });
-        CheckBox remember = checkbox("Şifreyi hatırla", true);
+        CheckBox remember = checkbox("Oturumumu açık tut", true);
 
         button("Giriş yap", true, () -> login(remember.isChecked()));
         info = text(notice == null ? "" : notice, 18, MUTED);
         text("Bilgiler doğrudan üreticinin hesap sunucusuna gönderilir. "
-                + "\"Şifreyi hatırla\" açıksa şifren bu saatte Android Keystore ile şifreli saklanır "
+                + "\"Oturumumu açık tut\" açıksa yeniden giriş bilgileri bu saatte şifreli saklanır "
                 + "ve oturum düşerse otomatik yeniden giriş yapılır. "
                 + "Telefon gerekmez; saatin internete bağlı olmalı.", 17, MUTED);
         button("Hakkında", false, this::about);
@@ -571,8 +580,8 @@ public final class MainActivity extends Activity {
         String id = selected;
         info.setText("Cihaz durumu kontrol ediliyor…");
         task(() -> {
-            Protocol.State after = authed(c -> {
-                Protocol.State now = c.query(id);
+            Protocol.State now = authed(c -> c.query(id));
+            {
                 if (mode != null) {
                     int lo = mode == 2 ? 12 : 10;
                     int hi = mode == 2 ? 11 : 9;
@@ -583,9 +592,9 @@ public final class MainActivity extends Activity {
                         throw new IllegalStateException("Cihaz bu modu desteklemiyor.");
                     }
                 }
-                c.send(id, now.set(power, target, mode));
-                return c.query(id);
-            });
+                cloud.send(id, now.set(power, target, mode));
+            }
+            Protocol.State after = authed(c -> c.query(id));
             boolean ok = (power == null || after.power() == power)
                     && (target == null || Math.abs(after.target() - target) < 0.01)
                     && (mode == null || after.mode == mode);
@@ -608,7 +617,7 @@ public final class MainActivity extends Activity {
                 .setMessage("Bağımsız deneme uygulaması. Huawei, Midea veya Beretta'nın resmî uygulaması değildir.\n\n"
                         + "Bu sürüm: hesap girişi, cihaz seçimi, durum, bölge 1 açma/kapatma ve hedef sıcaklık, "
                         + "ısıtma/soğutma modu. ECO, sessiz mod, takvim ve enerji istatistikleri bu sürüme dahil değildir.\n\n"
-                        + "\"Şifreyi hatırla\" açıksa şifrenin kendisi değil, girişte kullanılan özetleri saklanır; "
+                        + "\"Oturumumu açık tut\" açıksa şifrenin kendisi değil, girişte kullanılan özetleri saklanır; "
                         + "oturumla birlikte Android Keystore ile şifrelenir. Sunucu oturumu düşürürse "
                         + "uygulama kendiliğinden yeniden giriş yapar. Son cihaz listesi ve seçilen pompa hatırlanır.\n\n"
                         + "Protokol: MIT lisanslı midea-local; Copyright 2021 George Zhao. Lisans APK içindedir.")

@@ -200,6 +200,17 @@ final class SecureStore {
 
     // ---- şifresiz önbellek ----
 
+    synchronized void bindDeviceCache(String uid) {
+        if (uid == null || uid.isEmpty()) throw new IllegalArgumentException("Hesap kimliği eksik.");
+        if (!uid.equals(prefs.getString("device_owner", null))) {
+            if (!prefs.edit().remove("devices").remove("devices_at")
+                    .remove("selected_id").remove("selected_name")
+                    .putString("device_owner", uid).commit()) {
+                throw new IllegalStateException("Cihaz listesi kaydedilemedi.");
+            }
+        }
+    }
+
     synchronized void saveDevices(JSONArray list) {
         JSONArray slim = new JSONArray();
         for (int i = 0; i < list.length(); i++) {
