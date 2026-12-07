@@ -1,19 +1,19 @@
-# IsıCep 0.6
+# IsıCep 0.7
 
-Midea / Beretta C3 ısı pompası için Wear OS saat uygulaması. 0.5 APK'sından çözülerek yeniden yazıldı.
+Huawei Watch 4 Pro üzerinden Midea / Beretta C3 ısı pompasının durumunu görüntüleyebilir, hedef sıcaklığını ayarlayabilir ve ısıtmayı açıp kapatabilirsiniz.
 
-## 0.5'e göre değişenler
+**[v0.7 APK’yı indir](https://github.com/deyanasenov86/IsiCep/releases/download/v0.7/IsiCep-v0.7.apk)** · [v0.7 sürüm notları](https://github.com/deyanasenov86/IsiCep/releases/tag/v0.7) · [Önceki sürüm v0.6](https://github.com/deyanasenov86/IsiCep/releases/tag/v0.6)
 
-| Sorun (0.5) | 0.6 |
-|---|---|
-| Şifre saklanmıyordu, oturum düşünce elle giriş gerekiyordu | **"Şifreyi hatırla"** (varsayılan açık). Şifrenin kendisi değil, girişte kullanılan SHA-256 ve MD5(MD5) özetleri saklanır. Oturumla birlikte Android Keystore (AES-GCM) ile şifrelenir. |
-| Sunucu `40002` gibi kodlarla isteği reddedince uygulama takılıyordu | Hata gelince **sessizce yeniden giriş** yapılır ve aynı işlem bir kez daha denenir. Hesabı kilitletmemek için en fazla dakikada bir kez denenir. Şifre hatası (3101/3102) ve kilit (7610) durumunda denenmez. |
-| Her açılışta cihaz listesi isteniyordu | **Cihaz listesi önbelleğe alınır.** Son seçilen pompa açılışta doğrudan açılır. Liste yalnızca "Listeyi yenile" ile istenir. |
-| 3106/3144 gelince kayıt anında siliniyordu | Şifre hatırlanıyorsa kayıt silinmez, yeniden giriş yapılır. Kayıtlı şifre reddedilirse (ör. şifre değişti) yalnızca şifre unutulur ve giriş ekranı açılır. E-posta dolu gelir. |
-| Keystore geçici hataları | Anahtar ve kayıt okuma kısa aralıklarla 3 kez denenir. Kayıt hiçbir zaman kendiliğinden silinmez. |
-| — | Kontrol ekranında "Cihaz listesi" düğmesi. Geri tuşu listeye döner. |
+## v0.7’de neler değişti?
 
-Protokol (C3 çerçeveleri) ve bulut istekleri 0.5 ile birebir aynıdır.
+- **Oturumumu açık tut** seçiliyken uygulama, kayıtlı oturumun süresi dolduğunda saatten yeniden giriş yapabilir.
+- 9999 ve bilinmeyen sunucu hataları yeniden giriş denemesi başlatmaz.
+- Cihaz listesi hesaba özeldir. Hesap değiştiğinde önceki hesabın pompa listesi temizlenir.
+- Komuttan sonraki durum kontrolünde oturum hatası alınırsa pompa komutu tekrarlanmaz.
+
+## Saate kurulum
+
+APK’yı telefona indirip Bugjaeger ile saate yükleyin. **Saatte v0.6 yüklüyse önce kaldırmanız gerekir.** Yayımlanan v0.6 ve v0.7 APK’larının imzaları farklıdır. Kaldırma işlemi kayıtlı oturumu siler. Kurulumdan sonra saatte bir kez giriş yapıp pompanızı seçin.
 
 ## Derleme
 
@@ -40,16 +40,6 @@ base64 -w0 release.jks   # çıktıyı kopyala
 ```
 
 Sonra depoda **Settings ▸ Secrets and variables ▸ Actions** altına şu sırları ekle: `KEYSTORE_BASE64` (yukarıdaki çıktı), `KEYSTORE_PASSWORD`, `KEY_ALIAS` (`isicep`), `KEY_PASSWORD`. Sırlar yoksa APK debug anahtarıyla imzalanır. Bu APK kurulur ama sonraki sürüm üstüne kurulamayabilir. `release.jks` dosyasını saklı tut ve depoya ekleme.
-
-## Saate kurulum
-
-0.5 farklı bir anahtarla imzalandığı için **önce eski uygulamayı kaldır**. Aksi halde kurulum "imza uyuşmuyor" hatası verir. Saatte bir kez yeniden giriş yapman gerekir.
-
-```sh
-adb connect <saat-ip>:5555     # saatte ADB / Wi-Fi hata ayıklama açık olmalı
-adb uninstall com.isicep.watch
-adb install app/build/outputs/apk/debug/app-debug.apk
-```
 
 ## Dosyalar
 
