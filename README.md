@@ -6,14 +6,14 @@ Huawei Watch 4 Pro üzerinden Midea / Beretta C3 ısı pompasının durumunu gö
 
 ## v0.7’de neler değişti?
 
-- **Oturumumu açık tut** seçiliyken uygulama, kayıtlı oturumun süresi dolduğunda saatten yeniden giriş yapabilir.
+- **Oturumumu açık tut** seçiliyken uygulama, kayıtlı oturumun süresi dolduğunda saatten yeniden giriş yapabilir. Kapalıyken oturum kaydedilmez; uygulama kapanınca yeniden giriş gerekir.
 - 9999 ve bilinmeyen sunucu hataları yeniden giriş denemesi başlatmaz.
 - Cihaz listesi hesaba özeldir. Hesap değiştiğinde önceki hesabın pompa listesi temizlenir.
-- Komuttan sonraki durum kontrolünde oturum hatası alınırsa pompa komutu tekrarlanmaz.
+- Pompa komutu oturum hatası alırsa yeniden girişten sonra bir kez daha gönderilir. Komuttan sonraki durum kontrolünde oturum hatası alınırsa komut tekrarlanmaz.
 
 ## Saate kurulum
 
-APK’yı telefona indirip Bugjaeger ile saate yükleyin. **Saatte v0.6 yüklüyse önce kaldırmanız gerekir.** Yayımlanan v0.6 ve v0.7 APK’larının imzaları farklıdır. Kaldırma işlemi kayıtlı oturumu siler. Kurulumdan sonra saatte bir kez giriş yapıp pompanızı seçin.
+APK’yı telefona indirip Bugjaeger ile saate yükleyin. **Saatte önceki bir IsıCep sürümü yüklüyse önce kaldırmanız gerekir.** Yayımlanan APK’lar şimdilik her derlemede farklı bir anahtarla imzalanıyor (aşağıdaki imza sırları eklenene kadar). Kaldırma işlemi kayıtlı oturumu siler. Kurulumdan sonra saatte bir kez giriş yapıp pompanızı seçin.
 
 ## Derleme
 

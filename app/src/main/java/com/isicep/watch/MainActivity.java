@@ -146,7 +146,9 @@ public final class MainActivity extends Activity {
                 cloud = null;
             }
             if (cloud == null && creds == null) {
-                ui(() -> loginPage("Kayıtlı oturum geçersiz. Yeniden giriş yap."));
+                // Oturum hiç kaydedilmediyse ("Oturumumu açık tut" kapalı) uyarı göstermeden giriş ekranı.
+                String notice = v.session != null ? "Kayıtlı oturum geçersiz. Yeniden giriş yap." : "";
+                ui(() -> loginPage(notice));
                 return;
             }
             if (cloud == null) cloud = relogin(null);
@@ -221,7 +223,8 @@ public final class MainActivity extends Activity {
         try {
             SecureStore.Vault v = new SecureStore.Vault();
             Cloud c = cloud;
-            v.session = c != null && c.hasSession() ? c.exportSession() : null;
+            // "Oturumumu açık tut" kapalıysa (creds == null) oturum yalnızca uygulama açıkken bellekte kalır.
+            v.session = creds != null && c != null && c.hasSession() ? c.exportSession() : null;
             v.email = savedEmail;
             v.credentials = creds;
             store.save(v);
@@ -397,7 +400,7 @@ public final class MainActivity extends Activity {
         info = text(notice == null ? "" : notice, 18, MUTED);
         text("Bilgiler doğrudan üreticinin hesap sunucusuna gönderilir. "
                 + "\"Oturumumu açık tut\" açıksa yeniden giriş bilgileri bu saatte şifreli saklanır "
-                + "ve oturum düşerse otomatik yeniden giriş yapılır. "
+                + "ve oturum düşerse otomatik yeniden giriş yapılır. Kapalıysa uygulama kapanınca yeniden giriş gerekir. "
                 + "Telefon gerekmez; saatin internete bağlı olmalı.", 17, MUTED);
         button("Hakkında", false, this::about);
     }
@@ -581,19 +584,23 @@ public final class MainActivity extends Activity {
         info.setText("Cihaz durumu kontrol ediliyor…");
         task(() -> {
             Protocol.State now = authed(c -> c.query(id));
-            {
-                if (mode != null) {
-                    int lo = mode == 2 ? 12 : 10;
-                    int hi = mode == 2 ? 11 : 9;
-                    if (!now.roomMode && (now.z1 < now.body[lo] || now.z1 > now.body[hi])) {
-                        throw new IllegalStateException("Mevcut sıcaklık yeni moda uygun değil. Modu cihaz panelinden değiştir.");
-                    }
-                    if ((now.capabilities & (mode == 2 ? 2 : 1)) == 0) {
-                        throw new IllegalStateException("Cihaz bu modu desteklemiyor.");
-                    }
+            if (mode != null) {
+                int lo = mode == 2 ? 12 : 10;
+                int hi = mode == 2 ? 11 : 9;
+                if (!now.roomMode && (now.z1 < now.body[lo] || now.z1 > now.body[hi])) {
+                    throw new IllegalStateException("Mevcut sıcaklık yeni moda uygun değil. Modu cihaz panelinden değiştir.");
                 }
-                cloud.send(id, now.set(power, target, mode));
+                if ((now.capabilities & (mode == 2 ? 2 : 1)) == 0) {
+                    throw new IllegalStateException("Cihaz bu modu desteklemiyor.");
+                }
             }
+            byte[] frame = now.set(power, target, mode);
+            // Oturum hatasında komut sunucuya ulaşmamıştır; yeniden girişten sonra bir kez daha gönderilir.
+            authed(c -> {
+                c.send(id, frame);
+                return null;
+            });
+            // Bu sorgu ayrı: burada oturum hatası olursa komut tekrar gönderilmez.
             Protocol.State after = authed(c -> c.query(id));
             boolean ok = (power == null || after.power() == power)
                     && (target == null || Math.abs(after.target() - target) < 0.01)
